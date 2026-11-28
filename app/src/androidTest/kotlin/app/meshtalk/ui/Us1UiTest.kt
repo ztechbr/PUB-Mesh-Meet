@@ -56,6 +56,21 @@ class Us1UiTest {
     }
 
     @Test
+    fun connectionStatusIsTextNotJustColour() {
+        rule.setContent {
+            MeshTalkTheme { app.meshtalk.ui.components.ConnectionStatus(app.meshtalk.ui.components.ConnectionKind.SEARCHING, "Searching for phones…") }
+        }
+        rule.onNodeWithText("Searching for phones…").assertIsDisplayed()
+    }
+
+    @Test
+    fun nearbyRadarIsDescribedForScreenReaders() {
+        rule.setContent { MeshTalkTheme { NearbyContent(peers = emptyList(), onOpenPeer = {}) } }
+        rule.onNodeWithTag("mesh_radar").assertIsDisplayed()
+        rule.onNode(androidx.compose.ui.test.hasContentDescription("not distance or direction", substring = true)).assertExists()
+    }
+
+    @Test
     fun composerHidesCounterForShortMessages() {
         rule.setContent {
             MeshTalkTheme { ChatComposer(state = ComposerState(text = "hello"), onTextChange = {}, onSend = {}) }

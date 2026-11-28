@@ -2,8 +2,11 @@ package app.meshtalk.ui.contact
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,17 +16,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,9 +34,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -47,6 +54,14 @@ import app.meshtalk.data.identity.IdentityRepository
 import app.meshtalk.data.repo.DataWiper
 import app.meshtalk.data.repo.PeerRepository
 import app.meshtalk.ui.chat.NameCollisionBanner
+import app.meshtalk.ui.components.ConfirmationDialog
+import app.meshtalk.ui.components.ParticipantAvatar
+import app.meshtalk.ui.components.PrimaryButton
+import app.meshtalk.ui.components.SecondaryButton
+import app.meshtalk.ui.theme.MeshShapes
+import app.meshtalk.ui.theme.MeshTalkTheme
+import app.meshtalk.ui.theme.Sizes
+import app.meshtalk.ui.theme.Spacing
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -61,6 +76,7 @@ import javax.inject.Inject
 data class ContactState(
     val displayName: String,
     val shortId: String,
+    val peerId: String,
     val verificationCode: String,
     val verified: Boolean,
     val nameCollision: Boolean,
@@ -84,6 +100,7 @@ class ContactViewModel @Inject constructor(
         ContactState(
             displayName = peer.displayName,
             shortId = PeerId(peer.peerId).shortId.toString(),
+            peerId = peer.peerId,
             verificationCode = VerificationCode.compute(
                 me.signingPublicKey, me.agreementPublicKey, peer.signingPublicKey, peer.agreementPublicKey,
             ),
@@ -115,62 +132,101 @@ fun ContactScreen(onBack: () -> Unit, onDeleted: () -> Unit, viewModel: ContactV
     val state by viewModel.state.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf(false) }
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(state?.displayName ?: "Contact") },
+                title = { Text("Contact", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
     ) { padding ->
         val s = state ?: return@Scaffold
         Column(
-            modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.Screen, vertical = Spacing.Default),
+            verticalArrangement = Arrangement.spacedBy(Spacing.Default),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (s.nameCollision) NameCollisionBanner(s.displayName)
-            Text("${s.displayName} ${s.shortId}", style = MaterialTheme.typography.titleLarge)
-            Text(
-                "Meet in person and check that both phones show the same code.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                s.verificationCode,
-                style = MaterialTheme.typography.headlineMedium,
-                fontFamily = FontFamily.Monospace,
-                modifier = Modifier.testTag("verification_code"),
-            )
-            QrCode(s.verificationCode)
-            if (s.verified) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Verified", style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("verified"))
-                }
-            } else {
-                Button(onClick = viewModel::markVerified, modifier = Modifier.fillMaxWidth()) { Text("Codes match: mark as verified") }
+            ParticipantAvatar(s.displayName, s.peerId, size = Sizes.AvatarLarge, verified = s.verified)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(s.displayName, style = MaterialTheme.typography.headlineSmall)
+                Text(s.shortId, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            OutlinedButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) { Text("Delete conversation") }
+            if (s.verified) VerifiedChip()
+
+            Card(
+                shape = MeshShapes.ProfileCard,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(Spacing.Large),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.Medium),
+                ) {
+                    Text("Verification code", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Meet in person and check that both phones show the same code.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        s.verificationCode,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .testTag("verification_code")
+                            .semantics { contentDescription = "Verification code ${s.verificationCode}" },
+                    )
+                    QrCode(s.verificationCode)
+                }
+            }
+
+            if (!s.verified) {
+                PrimaryButton("Codes match: mark as verified", viewModel::markVerified, icon = Icons.Filled.CheckCircle, modifier = Modifier.fillMaxWidth())
+            }
+            SecondaryButton("Delete conversation", { confirmDelete = true }, icon = Icons.Filled.Delete, destructive = true, modifier = Modifier.fillMaxWidth())
         }
     }
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete conversation?") },
-            text = { Text("All messages with this person are removed from this phone.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    viewModel.deleteConversation(onDeleted)
-                }) { Text("Delete") }
+        ConfirmationDialog(
+            title = "Delete conversation?",
+            body = "All messages with this person are removed from this phone.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                confirmDelete = false
+                viewModel.deleteConversation(onDeleted)
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            onDismiss = { confirmDelete = false },
         )
     }
 }
 
+@Composable
+private fun VerifiedChip() {
+    Row(
+        Modifier
+            .background(MeshTalkTheme.colors.success.copy(alpha = 0.14f), MeshShapes.Chip)
+            .padding(horizontal = Spacing.Medium, vertical = 6.dp)
+            .testTag("verified"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MeshTalkTheme.colors.success, modifier = Modifier.size(18.dp))
+        Text("Verified", style = MaterialTheme.typography.labelLarge, color = MeshTalkTheme.colors.success)
+    }
+}
+
+/** Always black on white, so other phones can scan it in any theme. */
 @Composable
 private fun QrCode(content: String) {
     val bitmap = remember(content) {
@@ -182,5 +238,7 @@ private fun QrCode(content: String) {
             }
         }.asImageBitmap()
     }
-    Image(bitmap = bitmap, contentDescription = "QR code of the verification code", modifier = Modifier.size(200.dp))
+    Box(Modifier.background(Color.White, MeshShapes.Card).padding(Spacing.Small)) {
+        Image(bitmap = bitmap, contentDescription = "QR code of the verification code", modifier = Modifier.size(184.dp))
+    }
 }

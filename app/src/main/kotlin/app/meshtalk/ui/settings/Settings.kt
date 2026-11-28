@@ -1,6 +1,21 @@
 package app.meshtalk.ui.settings
 
 import android.content.Context
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import app.meshtalk.ui.components.ConfirmationDialog
+import app.meshtalk.ui.components.ParticipantAvatar
+import app.meshtalk.ui.components.PrimaryButton
+import app.meshtalk.ui.components.SecondaryButton
+import app.meshtalk.ui.theme.MeshShapes
+import app.meshtalk.ui.theme.Sizes
+import app.meshtalk.ui.theme.Spacing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,9 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -23,7 +35,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -100,78 +111,124 @@ fun SettingsScreen(onBack: () -> Unit, onWiped: () -> Unit, viewModel: SettingsV
     LaunchedEffect(profile?.displayName) { profile?.displayName?.let { if (name.isEmpty()) name = it } }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
+                title = { Text("Settings", style = MaterialTheme.typography.headlineMedium) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
     ) { padding ->
         val p = profile ?: return@Scaffold
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.Default, vertical = Spacing.Small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.Default),
         ) {
-            Text("Your name", style = MaterialTheme.typography.titleMedium)
-            val valid = DisplayName.validate(name) != null
-            OutlinedTextField(
-                value = name,
-                onValueChange = { if (it.length <= DisplayName.MAX_LENGTH * 2) name = it },
-                singleLine = true,
-                isError = !valid,
-                supportingText = { Text("1–${DisplayName.MAX_LENGTH} characters. Your identity and conversations stay the same.") },
-                modifier = Modifier.fillMaxWidth().testTag("settings_name"),
-            )
-            Button(onClick = { viewModel.rename(name) }, enabled = valid && name.trim() != p.displayName) { Text("Save name") }
-            HorizontalDivider()
+            SettingsSection("Profile") {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.Medium)) {
+                    ParticipantAvatar(p.displayName ?: "?", "self:${p.displayName}", size = Sizes.AvatarMedium, highlighted = true)
+                    Column {
+                        Text(p.displayName ?: "", style = MaterialTheme.typography.titleMedium)
+                        Text("Shown to people nearby", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                val valid = DisplayName.validate(name) != null
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { if (it.length <= DisplayName.MAX_LENGTH * 2) name = it },
+                    label = { Text("Display name") },
+                    singleLine = true,
+                    isError = !valid,
+                    shape = MeshShapes.Input,
+                    supportingText = { Text("1–${DisplayName.MAX_LENGTH} characters. Your identity and conversations stay the same.") },
+                    modifier = Modifier.fillMaxWidth().testTag("settings_name"),
+                )
+                PrimaryButton("Save name", { viewModel.rename(name) }, enabled = valid && name.trim() != p.displayName, modifier = Modifier.fillMaxWidth())
+            }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Relay in the background", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Keeps passing messages along when MeshTalk is closed. Turn off to save battery; " +
-                            "then MeshTalk only connects while it is open.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            SettingsSection("Relaying") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Relay in the background", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Keeps passing messages along when MeshTalk is closed. Turn off to save battery; " +
+                                "then MeshTalk only connects while it is open.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = p.backgroundRelayEnabled,
+                        onCheckedChange = viewModel::setBackgroundRelay,
+                        modifier = Modifier.padding(start = Spacing.Small).testTag("settings_background"),
                     )
                 }
-                Switch(
-                    checked = p.backgroundRelayEnabled,
-                    onCheckedChange = viewModel::setBackgroundRelay,
-                    modifier = Modifier.testTag("settings_background"),
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                val capMb = RelayPolicy.CAP_BYTES / (1024 * 1024)
+                Text(
+                    "Relay storage used: ${formatMegabytes(relayBytes)} MB of $capMb",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.testTag("relay_usage"),
+                )
+                LinearProgressIndicator(
+                    progress = { (relayBytes.toFloat() / RelayPolicy.CAP_BYTES).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.secondary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                )
+                Text(
+                    "Messages your phone carries for others. When full, the oldest are dropped. Your own messages don't count.",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(
-                "Relay storage used: ${formatMegabytes(relayBytes)} MB of ${RelayPolicy.CAP_BYTES / (1024 * 1024)}",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag("relay_usage"),
-            )
-            HorizontalDivider()
 
-            Button(
-                onClick = { confirmWipe = true },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("Delete all data") }
+            SettingsSection("Danger zone", danger = true) {
+                Text(
+                    "Erase your identity, contacts, verifications and all messages from this phone.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SecondaryButton("Delete all data", { confirmWipe = true }, icon = Icons.Filled.Delete, destructive = true, modifier = Modifier.fillMaxWidth())
+            }
         }
     }
     if (confirmWipe) {
-        AlertDialog(
-            onDismissRequest = { confirmWipe = false },
-            title = { Text("Delete everything?") },
-            text = { Text("Your identity, contacts, verifications and all messages are erased from this phone. This can't be undone.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmWipe = false
-                    viewModel.deleteEverything(onWiped)
-                }) { Text("Delete") }
+        ConfirmationDialog(
+            title = "Delete everything?",
+            body = "Your identity, contacts, verifications and all messages are erased from this phone. This can't be undone.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                confirmWipe = false
+                viewModel.deleteEverything(onWiped)
             },
-            dismissButton = { TextButton(onClick = { confirmWipe = false }) { Text("Cancel") } },
+            onDismiss = { confirmWipe = false },
         )
+    }
+}
+
+@Composable
+private fun SettingsSection(title: String, danger: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.Small)) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = Spacing.ExtraSmall).semantics { heading() },
+        )
+        Card(
+            shape = MeshShapes.Card,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(Spacing.Default), verticalArrangement = Arrangement.spacedBy(Spacing.Medium), content = content)
+        }
     }
 }

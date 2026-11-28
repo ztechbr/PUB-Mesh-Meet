@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MeshTalk mark: a speech bubble holding three connected mesh nodes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FF6B57"
+        android:pathData="M44,33 H66 A12,12 0 0 1 78,45 V58 A12,12 0 0 1 66,70 H52 L40,79 L42,70 A12,12 0 0 1 30,58 V45 A12,12 0 0 1 42,33 Z" />
+    <path
+        android:strokeColor="#16100F"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M44,55 L54,46 L64,55 M44,55 L64,55" />
+    <path
+        android:fillColor="#16100F"
+        android:pathData="M40,55 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 Z M50,46 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 Z M60,55 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 Z" />
+</vector>

@@ -84,7 +84,8 @@ specs/001-offline-mesh-messaging/ Especificação, plano, pesquisa, modelo de da
 - [Modelo de dados](specs/001-offline-mesh-messaging/data-model.md)
 - [Protocolo entre aparelhos](specs/001-offline-mesh-messaging/contracts/wire-protocol.md) e [telas](specs/001-offline-mesh-messaging/contracts/ui-screens.md)
 - [Tarefas](specs/001-offline-mesh-messaging/tasks.md) — 67 de 70 concluídas
-- [ADRs](docs/adr/README.md) — 18 decisões de arquitetura
+- [ADRs](docs/adr/README.md) — 19 decisões de arquitetura
+- [Relatório do redesenho visual](UI_REFACTOR_REPORT.md) — identidade "dark-first", com capturas antes e depois
 
 ## Licença
 

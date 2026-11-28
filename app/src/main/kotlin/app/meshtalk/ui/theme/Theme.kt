@@ -1,34 +1,33 @@
 package app.meshtalk.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 
-private val Teal = Color(0xFF00696B)
-private val TealLight = Color(0xFF4CDADB)
-
-private val LightColors = lightColorScheme(primary = Teal, secondary = Color(0xFF4A6364))
-private val DarkColors = darkColorScheme(primary = TealLight, secondary = Color(0xFFB0CCCC))
-
+/**
+ * ADR-0019: brand colour schemes (dark is the primary identity), bundled typography and shapes.
+ * Dynamic system colour was removed because it replaced the brand. The app still follows the
+ * system light/dark setting, as before.
+ */
 @Composable
 fun MeshTalkTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val colors = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColors
-        else -> LightColors
+    CompositionLocalProvider(LocalMeshTalkColors provides if (darkTheme) DarkExtended else LightExtended) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColors else LightColors,
+            typography = MeshTalkTypography,
+            shapes = MeshTalkShapes,
+            content = content,
+        )
     }
-    MaterialTheme(colorScheme = colors, content = content)
+}
+
+object MeshTalkTheme {
+    val colors: MeshTalkColors
+        @Composable @ReadOnlyComposable
+        get() = LocalMeshTalkColors.current
 }

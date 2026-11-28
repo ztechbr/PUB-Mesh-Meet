@@ -24,6 +24,7 @@ Origem: `specs/001-offline-mesh-messaging/` (spec, plan, research R1–R10) e aj
 | [0016](0016-arquitetura-de-modulos-e-stack.md) | Módulos `:core` (JVM) e `:app` (Android), MVVM, Hilt | Aceito |
 | [0017](0017-estrategia-de-testes.md) | Testes primeiro no `:core`, malha simulada, testes de UI com Compose | Aceito |
 | [0018](0018-permissoes-por-versao-do-android.md) | Permissões por versão do Android, com explicação antes do pedido | Aceito |
+| [0019](0019-redesign-visual-social-dark-first.md) | Redesenho visual social "dark-first", só na camada de apresentação | Aceito |
 
 ## Decisões em aberto (candidatas a novos ADRs)
 

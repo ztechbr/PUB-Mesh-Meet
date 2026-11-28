@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ADR-0019: the window starts with the brand background, so there is no white flash before Compose draws.
+         On Android 12+ the system launch splash shows the app icon centred on this background. -->
+    <style name="Theme.MeshTalk" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+</resources>
