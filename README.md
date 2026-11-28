@@ -85,3 +85,9 @@ specs/001-offline-mesh-messaging/ Especificação, plano, pesquisa, modelo de da
 - [Protocolo entre aparelhos](specs/001-offline-mesh-messaging/contracts/wire-protocol.md) e [telas](specs/001-offline-mesh-messaging/contracts/ui-screens.md)
 - [Tarefas](specs/001-offline-mesh-messaging/tasks.md) — 67 de 70 concluídas
 - [ADRs](docs/adr/README.md) — 18 decisões de arquitetura
+
+## Licença
+
+Distribuído sob a **Licença Apache 2.0**. Veja [`LICENSE`](LICENSE) e [`NOTICE`](NOTICE).
+
+Copyright 2026 ztechbr. A licença não dá direito de usar o nome "PUB Mesh Meet" nem marcas associadas.
